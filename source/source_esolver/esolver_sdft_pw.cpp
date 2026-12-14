@@ -9,6 +9,7 @@
 #include "source_io/module_parameter/parameter.h"
 #include "source_lcao/module_deltaspin/spin_constrain.h"
 #include "source_pw/module_stodft/sto_dos.h"
+#include "source_pw/module_stodft/sto_wfc_output.h"
 #include "source_pw/module_stodft/sto_elecond.h"
 #include "source_pw/module_stodft/sto_forces.h"
 #include "source_pw/module_stodft/sto_hsolver_pw.h"
@@ -136,6 +137,16 @@ void ESolver_SDFT_PW<T, Device>::after_scf(UnitCell &ucell, const int istep, con
 
     // 1) call after_scf() of ESolver_KS_PW
     ESolver_KS_PW<T, Device>::after_scf(ucell, istep, conv_esolver);
+
+    if (istep == 0 && (this->inp_->out_wfc_pw == 1 || this->inp_->out_wfc_pw == 2))
+    {
+        const ModuleIO::OutputContext output{PARAM.globalv.global_psi_dir,
+                                             GlobalV::ofs_running, GlobalV::MY_RANK,
+                                             GlobalV::MY_POOL, GlobalV::MY_BNDGROUP};
+        const psi::Psi<T, Device>* ks = this->stp.template get_psi_t<T, Device>();
+        ModuleIO::write_sto_wfc(output, *this->inp_, this->kv, *this->pw_wfc, *ks, this->stowf);
+    }
+
 
     ModuleBase::timer::end("ESolver_SDFT_PW", "after_scf");
 }
